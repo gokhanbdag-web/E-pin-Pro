@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-STAGING="/opt/epin-staging"
-LIVE="/home/epinmania.com/public_html"
-BASE="/opt/epin-deploy"
+STAGING="/opt/epin-pro-staging"
+LIVE="/home/epin.kodvadisi.com.tr/public_html"
+BASE="/opt/epin-pro-deploy"
 PHP="/usr/local/lsws/lsphp85/bin/php"
-OWNER="epinm6771"
-GROUP="nobody"
-REPO="https://github.com/gokhanbdag-web/E-pin.git"
+OWNER="epink6945"
+GROUP="epink6945"
+REPO="https://github.com/gokhanbdag-web/E-pin-Pro.git"
 LOG="$BASE/deploy.log"
 LOCK="$BASE/deploy.lock"
 
+[[ "$(id -un)" == "$OWNER" ]] || { echo "Wrong deployment user"; exit 1; }
 mkdir -p "$BASE"
 exec >>"$LOG" 2>&1
 echo
 echo "=== DEPLOY $(date -Is) ==="
 
 exec 9>"$LOCK"
-if ! flock -n 9; then
+if ! flock 9; then
     echo "ATLANDI: Başka bir dağıtım zaten çalışıyor."
     exit 0
 fi
@@ -39,7 +40,6 @@ done
 [[ -d "$LIVE" ]] || { echo "Canlı dizin bulunamadı: $LIVE"; exit 1; }
 
 if [[ ! -d "$STAGING/.git" ]]; then
-    rm -rf "$STAGING"
     git clone --branch main --single-branch "$REPO" "$STAGING"
 fi
 
@@ -104,8 +104,8 @@ if [[ "$(id -u)" -eq 0 ]]; then
     chown "$OWNER:$GROUP" "$BASE" "$BASE/deploy.sh" "$LOG" "$LOCK" 2>/dev/null || true
 fi
 
-echo "SAĞLIK: https://epinmania.com/ HTTP kontrolü yapılıyor."
-HTTP_CODE="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 30 https://epinmania.com/)"
+echo "SAĞLIK: https://epin.kodvadisi.com.tr/ HTTP kontrolü yapılıyor."
+HTTP_CODE="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 30 https://epin.kodvadisi.com.tr/)"
 case "$HTTP_CODE" in
     200|301|302) ;;
     *) echo "HTTP sağlık kontrolü başarısız: HTTP $HTTP_CODE"; exit 1 ;;
