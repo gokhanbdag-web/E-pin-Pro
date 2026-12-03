@@ -118,3 +118,6 @@ jobs:
 
       - name: Supplier pricing calculations
         run: php tests/supplier-pricing.php
+
+      - name: Supplier fulfillment contract
+        run: php tests/supplier-fulfillment.php

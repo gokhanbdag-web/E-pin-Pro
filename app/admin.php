@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_login('admin');
 require_once APP_ROOT.'/app/paykwik.php';
 $resource=(string)($_GET['section']??'overview');
+if($resource==='supplier_fulfillment'){require APP_ROOT.'/app/supplier-fulfillment-admin.php';return;}
 if($resource==='supplier_pricing'){require APP_ROOT.'/app/supplier-pricing-admin.php';return;}
 if($resource==='supplier_quotes'){require APP_ROOT.'/app/supplier-quotes-admin.php';return;}
 if($resource==='supplier_catalog'){require APP_ROOT.'/app/supplier-catalog-admin.php';return;}
