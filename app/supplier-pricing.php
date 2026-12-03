@@ -41,7 +41,7 @@ function supplier_pricing_rule(PDO $pdo,array $row): array
 
 function supplier_pricing_preview(PDO $pdo,int $mapping,bool $lock=false): array
 {
-    $q=$pdo->prepare('SELECT m.id,m.product_id,m.supplier_id,p.category_id,p.price,p.status AS product_status,q.cost,q.currency,q.checked_at,q.status,q.available_quantity FROM supplier_products m JOIN products p ON p.id=m.product_id JOIN supplier_quotes q ON q.supplier_product_id=m.id WHERE m.id=?'.($lock?' FOR UPDATE':''));
+    $q=$pdo->prepare('SELECT m.id,m.product_id,m.supplier_id,p.category_id,p.price,p.status AS product_status,q.cost,q.currency,q.checked_at,q.status,q.available_quantity FROM supplier_products m JOIN products p ON p.id=m.product_id JOIN supplier_quotes q ON q.supplier_product_id=m.id LEFT JOIN supplier_variant_links vl ON vl.supplier_product_id=m.id WHERE vl.supplier_product_id IS NULL AND m.id=?'.($lock?' FOR UPDATE':''));
     $q->execute([$mapping]);$row=$q->fetch(PDO::FETCH_ASSOC);
     if(!$row||!supplier_quote_available($row,time())||$row['product_status']!=='draft')throw new RuntimeException('Güncel stoklu taslak ürün gerekli.');
     $rate='1';
