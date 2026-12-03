@@ -50,6 +50,31 @@ function has_column(PDO $pdo, string $table, string $column): bool {
     $q->execute([$table, $column]); return (bool)$q->fetchColumn();
 }
 
+// Explicit installer modes: clean must remain empty on repeated upgrades.
+foreach (['single_vendor','multi_vendor'] as $installMode) {
+    $name = 'epin_content_' . $installMode;
+    $clean = test_db($server, $name, $installMode);
+    $GLOBALS['app_config']['install_content'] = 'clean';
+    app_migrate($clean);
+    foreach (['categories','products','product_variants','inventory_codes'] as $table) {
+        assert_true((int)$clean->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn() === 0, 'Clean install populated ' . $table);
+    }
+    assert_true(migration_count($clean) === expected_migration_count($installMode), 'Clean install did not record migrations.');
+    $clean->exec("INSERT INTO products(name,slug) VALUES('Real product','real-product')");
+    app_migrate($clean);
+    assert_true((int)$clean->query('SELECT COUNT(*) FROM products')->fetchColumn() === 1, 'Clean upgrade changed catalog.');
+    $server->exec("DROP DATABASE `{$name}`");
+}
+$demo = test_db($server, 'epin_content_demo', 'single_vendor');
+$GLOBALS['app_config']['install_content'] = 'demo';
+app_migrate($demo);
+$demoCount = (int)$demo->query("SELECT COUNT(*) FROM products WHERE status='active' AND price>0")->fetchColumn();
+assert_true($demoCount > 19, 'Demo install must include priced examples beyond Paykwik.');
+assert_true((int)$demo->query('SELECT COUNT(*) FROM inventory_codes')->fetchColumn() === 0, 'Demo must not fabricate codes.');
+app_migrate($demo);
+assert_true((int)$demo->query("SELECT COUNT(*) FROM products WHERE status='active' AND price>0")->fetchColumn() === $demoCount, 'Demo migration duplicated products.');
+$server->exec('DROP DATABASE epin_content_demo');
+
 // Clean single-vendor install, followed by a second idempotent migration pass.
 $single = test_db($server, 'epin_single_test', 'single_vendor');
 app_migrate($single);

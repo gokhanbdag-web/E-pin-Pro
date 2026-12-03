@@ -1,6 +1,15 @@
 <?php
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli' && !defined('EPIN_INTERNAL_MIGRATOR')) { http_response_code(404); exit; }
+// Explicit clean installations never receive bundled catalog inserts.
+function app_migration_execute(PDO $pdo, string $statement): void
+{
+    if (($GLOBALS['app_config']['install_content'] ?? 'legacy') === 'clean'
+        && preg_match('/^INSERT\s+INTO\s+`?(categories|products|product_variants|inventory_codes|paykwik_exchange_rates)`?\s*\(/i', $statement)) {
+        return;
+    }
+    $pdo->exec($statement);
+}
 function app_migrate(PDO $pdo): void
 {
     $dir = __DIR__ . '/database/migrations';
@@ -23,6 +32,10 @@ function app_migrate(PDO $pdo): void
             $check = $pdo->prepare('SELECT 1 FROM schema_migrations WHERE version=?');
             $check->execute([$version]);
             if ($check->fetchColumn()) continue;
+            if ($version === '013_paykwik_pricing.sql' && ($GLOBALS['app_config']['install_content'] ?? '') === 'demo') {
+                // Supply the base categories required by later catalog migrations.
+                $pdo->exec("INSERT IGNORE INTO categories(name,slug,status) VALUES ('PC Oyunları','pc-oyunlari','active'),('Mobil Oyunlar','mobil-oyunlar','active'),('PlayStation','playstation','active'),('Xbox','xbox','active'),('Hediye Kartları','hediye-kartlari','active'),('Yazılım ve Lisanslar','yazilim-uyelik','active')");
+            }
             $buffer = '';
             foreach (preg_split('/\R/', $sql) ?: [] as $line) {
                 $line = trim($line);
@@ -55,9 +68,9 @@ function app_migrate(PDO $pdo): void
                 }
                 if (str_starts_with($line, '--')) continue;
                 $buffer .= $line . "\n";
-                if (str_ends_with($line, ';')) { $statement = trim($buffer); $buffer = ''; if ($statement !== '') $pdo->exec($statement); }
+                if (str_ends_with($line, ';')) { $statement = trim($buffer); $buffer = ''; if ($statement !== '') app_migration_execute($pdo, $statement); }
             }
-            if (trim($buffer) !== '') $pdo->exec(trim($buffer));
+            if (trim($buffer) !== '') app_migration_execute($pdo, trim($buffer));
             $record = $pdo->prepare('INSERT INTO schema_migrations(version) VALUES(?)');
             $record->execute([$version]);
         }
