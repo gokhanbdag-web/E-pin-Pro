@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/suppliers.php';
+require_once __DIR__.'/supplier-catalog-rules.php';
 
 interface SupplierCatalogAdapter extends SupplierAdapter
 {
@@ -49,7 +50,7 @@ function supplier_import(PDO $pdo,int $id,int $category,array $selected,string $
         $q->execute([$id]);
         if ($q->fetch(PDO::FETCH_ASSOC)!==$source) throw new RuntimeException('Tedarikçi ayarları değişti.');
         $q=$pdo->prepare('SELECT id FROM categories WHERE id=? FOR UPDATE');$q->execute([$category]);
-        if (!$q->fetchColumn()) throw new RuntimeException('Kategori bulunamadı.');
+        if ($category!==0 && !$q->fetchColumn()) throw new RuntimeException('Kategori bulunamadı.');
         $find=$pdo->prepare('SELECT product_id FROM supplier_products WHERE supplier_id=? AND external_id=?');
         $insert=$pdo->prepare("INSERT INTO products(category_id,name,slug,description,image,price,delivery_type,status) VALUES(?,?,?,?,?,0,'automatic','draft')");
         $map=$pdo->prepare('INSERT INTO supplier_products(supplier_id,external_id,product_id,external_category) VALUES(?,?,?,?)');
@@ -60,7 +61,8 @@ function supplier_import(PDO $pdo,int $id,int $category,array $selected,string $
             $find->execute([$id,$external]);
             if ($find->fetchColumn()) {$skipped++;continue;}
             $slug='supplier-'.$id.'-'.hash('sha256',$external);
-            $insert->execute([$category,$row['name'],$slug,$row['description'],$row['image']?:null]);
+            $target=$category?:supplier_category_target($pdo,$id,$row['category']);
+            $insert->execute([$target,$row['name'],$slug,$row['description'],$row['image']?:null]);
             $map->execute([$id,$external,(int)$pdo->lastInsertId(),$row['category']]);$added++;
         }
         $pdo->prepare("INSERT INTO supplier_import_runs(supplier_id,imported_count,skipped_count,status) VALUES(?,?,?,'success')")->execute([$id,$added,$skipped]);
@@ -74,7 +76,7 @@ function supplier_import(PDO $pdo,int $id,int $category,array $selected,string $
 }
 
 /** Explicitly associate a verified catalog item with an existing draft product. */
-function supplier_link_product(PDO $pdo,int $supplierId,string $external,int $productId,string $key,SupplierRegistry $registry): void
+function supplier_link_product(PDO $pdo,int $supplierId,string $external,int $productId,string $key,SupplierRegistry $registry,?int $variantId=null): void
 {
     [$source,$rows]=supplier_catalog_source($pdo,$supplierId,$key,$registry);
     if(!isset($rows['id:'.$external]))throw new RuntimeException('Katalog ürünü bulunamadı.');
@@ -84,9 +86,18 @@ function supplier_link_product(PDO $pdo,int $supplierId,string $external,int $pr
         $q->execute([$supplierId]);if($q->fetch(PDO::FETCH_ASSOC)!==$source)throw new RuntimeException('Tedarikçi değişti.');
         $q=$pdo->prepare("SELECT id FROM products WHERE id=? AND status='draft' FOR UPDATE");$q->execute([$productId]);
         if(!$q->fetchColumn())throw new RuntimeException('Taslak ürün gerekli.');
-        $q=$pdo->prepare('SELECT product_id FROM supplier_products WHERE supplier_id=? AND external_id=?');$q->execute([$supplierId,$external]);$existing=$q->fetchColumn();
-        if($existing!==false&&(int)$existing!==$productId)throw new RuntimeException('Ürün zaten eşleştirilmiş.');
-        if($existing===false)$pdo->prepare('INSERT INTO supplier_products(supplier_id,external_id,product_id,external_category) VALUES(?,?,?,?)')->execute([$supplierId,$external,$productId,$rows['id:'.$external]['category']]);
+        if($variantId!==null){
+            $q=$pdo->prepare('SELECT id FROM product_variants WHERE id=? AND product_id=? FOR UPDATE');$q->execute([$variantId,$productId]);
+            if(!$q->fetchColumn())throw new RuntimeException('Varyant ürüne ait değil.');
+        }
+        $q=$pdo->prepare('SELECT m.id,m.product_id,v.variant_id FROM supplier_products m LEFT JOIN supplier_variant_links v ON v.supplier_product_id=m.id WHERE m.supplier_id=? AND m.external_id=?');$q->execute([$supplierId,$external]);$existing=$q->fetch(PDO::FETCH_ASSOC);
+        if($existing){
+            if((int)$existing['product_id']!==$productId||($existing['variant_id']===null?null:(int)$existing['variant_id'])!==$variantId)throw new RuntimeException('Ürün zaten eşleştirilmiş.');
+        }else{
+            $pdo->prepare('INSERT INTO supplier_products(supplier_id,external_id,product_id,external_category) VALUES(?,?,?,?)')->execute([$supplierId,$external,$productId,$rows['id:'.$external]['category']]);
+            $mapping=(int)$pdo->lastInsertId();
+            if($variantId!==null)$pdo->prepare('INSERT INTO supplier_variant_links(supplier_product_id,variant_id) VALUES(?,?)')->execute([$mapping,$variantId]);
+        }
         $pdo->commit();
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
