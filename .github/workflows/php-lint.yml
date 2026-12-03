@@ -121,3 +121,6 @@ jobs:
 
       - name: Supplier fulfillment contract
         run: php tests/supplier-fulfillment.php
+
+      - name: Supplier routing checks
+        run: php tests/supplier-routing.php
