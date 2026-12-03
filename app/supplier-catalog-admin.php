@@ -20,6 +20,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
         if(($_POST['action']??'')==='import'){
             $selected=$_POST['selected']??[];
             if(!is_array($selected))throw new RuntimeException('Geçersiz seçim.');
+            $selected=supplier_bulk_selection($selected,(string)($_POST['bulk_ids']??''));
             [$added,$skipped]=supplier_import($pdo,$id,(int)($_POST['category']??0),$selected,(string)config('app_key'),$registry);
             flash('success',"$added ürün aktarıldı, $skipped mevcut ürün atlandı.");
             redirect(url('admin?section=supplier_catalog&id='.$id));

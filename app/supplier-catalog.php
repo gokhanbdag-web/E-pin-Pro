@@ -55,14 +55,14 @@ function supplier_import(PDO $pdo,int $id,int $category,array $selected,string $
         $insert=$pdo->prepare("INSERT INTO products(category_id,name,slug,description,image,price,delivery_type,status) VALUES(?,?,?,?,?,0,'automatic','draft')");
         $map=$pdo->prepare('INSERT INTO supplier_products(supplier_id,external_id,product_id,external_category) VALUES(?,?,?,?)');
         $added=0;$skipped=0;
-        foreach(array_unique($selected) as $external) {
+        foreach(supplier_bulk_selection($selected,'') as $external) {
             if (!is_string($external) || !isset($rows['id:'.$external])) throw new RuntimeException('Seçilen ürün katalogda yok.');
             $row=$rows['id:'.$external];
             $find->execute([$id,$external]);
             if ($find->fetchColumn()) {$skipped++;continue;}
             $slug='supplier-'.$id.'-'.hash('sha256',$external);
             $target=$category?:supplier_category_target($pdo,$id,$row['category']);
-            $insert->execute([$target,$row['name'],$slug,$row['description'],$row['image']?:null]);
+            $insert->execute([$target,$row['name'],$slug,$row['description'],null]);
             $map->execute([$id,$external,(int)$pdo->lastInsertId(),$row['category']]);$added++;
         }
         $pdo->prepare("INSERT INTO supplier_import_runs(supplier_id,imported_count,skipped_count,status) VALUES(?,?,?,'success')")->execute([$id,$added,$skipped]);

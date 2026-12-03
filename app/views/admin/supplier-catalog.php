@@ -8,7 +8,7 @@
 <?php if(!$categories): ?><p>Önce mağazada bir kategori oluşturun.</p><?php endif; ?>
 <div style="overflow-x:auto"><table><thead><tr><th>Seç</th><th>Ürün</th><th>Tedarikçi kategorisi</th><th>Kimlik</th></tr></thead><tbody>
 <?php foreach($rows as $row): ?><tr><td><input type="checkbox" name="selected[]" value="<?= e($row['id']) ?>" aria-label="<?= e($row['name']) ?>"></td><td><?= e($row['name']) ?></td><td><?= e($row['category']) ?></td><td><?= e($row['id']) ?></td></tr><?php endforeach; ?>
-</tbody></table></div><button name="action" value="import">Seçili ürünleri aktar</button></form>
+</tbody></table></div><label>Diğer sayfalardan ürün kimlikleri (her satıra bir kimlik)<textarea name="bulk_ids" maxlength="40000" rows="5"></textarea></label><p>Tedarikçi görselleri otomatik yayımlanmaz. Yalnızca kullanım hakkı doğrulanmış görselleri ürün düzenleme ekranından ekleyin.</p><button name="action" value="import">Seçili ürünleri aktar</button></form>
 <?php endif; ?>
 <h2>Mevcut taslak ürünle eşleştir</h2>
 <form method="post" class="admin-form"><input type="hidden" name="_token" value="<?= e(csrf_token()) ?>"><label>Tedarikçi ürün kimliği<input name="external" maxlength="190" required></label><label>Mağaza ürün kimliği<input name="product_id" type="number" min="1" required></label><label>Varyant kimliği (isteğe bağlı)<input name="variant_id" type="number" min="1"></label><button name="action" value="link">Eşleştir</button></form>
