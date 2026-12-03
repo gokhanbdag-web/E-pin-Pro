@@ -112,3 +112,6 @@ jobs:
           EPIN_TEST_DB_USER: root
           EPIN_TEST_DB_PASS: root
         run: php tests/supplier-catalog-integration.php
+
+      - name: Supplier quote validation
+        run: php tests/supplier-sync.php

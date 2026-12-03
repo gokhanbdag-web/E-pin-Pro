@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require_login('admin');
-require_once APP_ROOT.'/app/suppliers.php';
+require_once APP_ROOT.'/app/supplier-sync.php';
 $pdo = db();
 $registry = supplier_registry();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -18,6 +18,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'test') {
             $ok = supplier_test($pdo,$id,(string)config('app_key'),$registry);
             flash($ok?'success':'error',$ok?'Bağlantı doğrulandı.':'Bağlantı doğrulanamadı veya adaptör kurulu değil.');
+        } elseif ($action === 'sync') {
+            $count=supplier_sync($pdo,$id,(string)config('app_key'),$registry);
+            flash('success',"$count ürünün fiyat ve stok bilgisi güncellendi.");
         } elseif ($action === 'disable') {
             $pdo->prepare("UPDATE suppliers SET status='disabled' WHERE id=?")->execute([$id]);
             flash('success','Tedarikçi devre dışı.');
