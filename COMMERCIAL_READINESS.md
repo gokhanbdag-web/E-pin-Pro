@@ -14,6 +14,11 @@ Status: not ready for commercial release. Seven-stage foundation is not equivale
 - [ ] Clean/demo seed isolation, demo reset and navigation checks, realistic licensed product images, no fabricated inventory.
 - [ ] Backup/restore allowlists for every supplier table, encryption key preservation, migration upgrade/rollback recovery and retention policy.
 
+#### A progress (partial; CI pending at authoring)
+- Implemented registered-adapter enablement after a recent successful test, balance capability contract and admin actions, repeated connection-test fix.
+- Implemented explicit linking of a verified external catalog ID to an existing draft product, idempotent mapping and duplicate external-ID rejection. Fake-provider MySQL tests extended.
+- Backup implementation dynamically enumerates all InnoDB tables; no static allowlist exists. Supplier-specific populated backup/restore test remains open.
+- Still open: real provider credentials/docs and adapter verification, variant mapping, category mapping automation, pagination, safe media ingestion and rights, demo reset/navigation, supplier backup roundtrip and recovery. A is not complete.
 ### B. Pricing and stock
 - [ ] Scheduled or reliable worker-driven quote sync with backoff, monitoring, freshness limits, concurrency and rate limiting.
 - [ ] Automatic FX feed, stale-rate protection, currency precision and exact decimal arithmetic, tax/payment fee aware minimum profit, configurable rounding.
