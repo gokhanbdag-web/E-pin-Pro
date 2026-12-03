@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS supplier_routing_rules (
+ supplier_product_id BIGINT UNSIGNED PRIMARY KEY,
+ priority INT UNSIGNED NOT NULL DEFAULT 100,
+ enabled TINYINT(1) NOT NULL DEFAULT 0,
+ FOREIGN KEY(supplier_product_id) REFERENCES supplier_products(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
