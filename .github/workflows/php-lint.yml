@@ -101,3 +101,6 @@ jobs:
 
       - name: Paykwik content contract
         run: php tests/paykwik-content-contract.php
+
+      - name: Supplier core security tests
+        run: php tests/supplier-core.php

@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_login('admin');
 require_once APP_ROOT.'/app/paykwik.php';
 $resource=(string)($_GET['section']??'overview');
+if($resource==='suppliers'){require APP_ROOT.'/app/supplier-admin.php';return;}
 if($resource==='contact_messages'){require APP_ROOT.'/app/contact-admin.php';return;}
 $meta=[
 'categories'=>['title'=>'Oyun kategorileri','table'=>'categories','fields'=>['parent_id'=>'Üst kategori','name'=>'Kategori adı','slug'=>'URL kısa adı','description'=>'Açıklama','sort_order'=>'Sıralama','status'=>'Durum']],

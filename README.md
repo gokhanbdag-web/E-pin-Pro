@@ -81,3 +81,7 @@ GitHub Actions checks PHP syntax, root/subdirectory routing, migration contracts
 ### Installation content
 
 The installer defaults to Clean (no bundled categories, products or stock). Demo catalog explicitly opts into bundled example categories and priced products, without real inventory codes. The choice is stored in config.php and retained during migrations. Existing installations without this setting keep their legacy migration behavior; no existing catalog is deleted. Demo prices are illustrative, not supplier quotes.
+
+### Supplier integration foundation
+
+Admin > Tedarikçiler manages disabled supplier records and encrypted credentials. The adapter registry is intentionally empty until a documented real provider is integrated. No external requests, product purchases or fulfillment are enabled by default. Keep the application key with database backups; it is required to decrypt credentials.
