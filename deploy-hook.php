@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Install this file at the application document root. The deployment script
  * and webhook secret stay outside the public document root.
  */
-const EPIN_DEPLOY_BASE = '/opt/epin-deploy';
+const EPIN_DEPLOY_BASE = '/opt/epin-pro-deploy';
 const EPIN_DEPLOY_SCRIPT = EPIN_DEPLOY_BASE . '/deploy.sh';
 const EPIN_WEBHOOK_SECRET = EPIN_DEPLOY_BASE . '/webhook.secret';
 const EPIN_MAX_PAYLOAD = 1048576;
@@ -59,7 +59,7 @@ $payload = json_decode($body, true);
 if (!is_array($payload)) {
     epin_webhook_reply(400, 'Invalid JSON payload');
 }
-if (($payload['repository']['full_name'] ?? '') !== 'gokhanbdag-web/E-pin') {
+if (($payload['repository']['full_name'] ?? '') !== 'gokhanbdag-web/E-pin-Pro') {
     epin_webhook_reply(403, 'Repository not allowed');
 }
 if (($payload['ref'] ?? '') !== 'refs/heads/main') {
