@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS supplier_products (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ supplier_id BIGINT UNSIGNED NOT NULL,
+ external_id VARBINARY(190) NOT NULL,
+ product_id BIGINT UNSIGNED NOT NULL,
+ external_category VARCHAR(190) NOT NULL DEFAULT '',
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_supplier_external(supplier_id,external_id),
+ KEY idx_supplier_product(product_id),
+ FOREIGN KEY(supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT,
+ FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS supplier_import_runs (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ supplier_id BIGINT UNSIGNED NOT NULL,
+ imported_count INT UNSIGNED NOT NULL DEFAULT 0,
+ skipped_count INT UNSIGNED NOT NULL DEFAULT 0,
+ status VARCHAR(20) NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

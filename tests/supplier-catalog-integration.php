@@ -1,0 +1,30 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/migrator.php';
+require dirname(__DIR__).'/app/supplier-catalog.php';
+$host=getenv('EPIN_TEST_DB_HOST')?:'127.0.0.1';$port=getenv('EPIN_TEST_DB_PORT')?:'3306';$user=getenv('EPIN_TEST_DB_USER')?:'root';$pass=getenv('EPIN_TEST_DB_PASS')?:'';
+$dsn="mysql:host=$host;port=$port;charset=utf8mb4";
+$server=new PDO($dsn,$user,$pass,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$name='epin_catalog_'.bin2hex(random_bytes(6));
+$server->exec("CREATE DATABASE `$name`");
+function check(bool $ok,string $msg):void{if(!$ok)throw new RuntimeException($msg);}
+try{
+ $pdo=new PDO($dsn.";dbname=$name",$user,$pass,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+ $GLOBALS['app_config']=['db_name'=>$name,'install_content'=>'clean','business_mode'=>'single_vendor'];
+ app_migrate($pdo);
+ $key=str_repeat('a',64);$registry=new SupplierRegistry();
+ $registry->register('fixture',new class implements SupplierCatalogAdapter{
+  public function testConnection(array $credentials):bool{return true;}
+  public function catalog(array $credentials):iterable{yield ['id'=>'A','name'=>'Example','category'=>'Games','description'=>'<b>Text</b>','image'=>'javascript:bad'];yield ['id'=>'a','name'=>'Other'];}
+ });
+ supplier_save($pdo,0,'Fixture','fixture',['api_key'=>'test'],$key,$registry);$id=(int)$pdo->lastInsertId();
+ check(supplier_test($pdo,$id,$key,$registry),'Connection test failed');
+ $pdo->exec("INSERT INTO categories(name,slug) VALUES('Games','games')");$cat=(int)$pdo->lastInsertId();
+ check(supplier_import($pdo,$id,$cat,['A','a'],$key,$registry)===[2,0],'Initial import failed');
+ check(supplier_import($pdo,$id,$cat,['A'],$key,$registry)===[0,1],'Duplicate import failed');
+ check((int)$pdo->query("SELECT COUNT(*) FROM products WHERE status='draft' AND price=0 AND image IS NULL")->fetchColumn()===2,'Unsafe imported products');
+ $failed=false;try{supplier_import($pdo,$id,$cat,['missing'],$key,$registry);}catch(RuntimeException $e){$failed=true;}
+ check($failed,'Unknown product accepted');
+ check((int)$pdo->query("SELECT COUNT(*) FROM supplier_import_runs WHERE status='failed'")->fetchColumn()===1,'Failure not recorded');
+ echo "Supplier catalog integration passed.\n";
+}finally{$server->exec("DROP DATABASE `$name`");}
