@@ -1,4 +1,5 @@
 <h1>Tedarikçi API entegrasyonları</h1>
+<p><a href="<?= e(url('admin?section=supplier_pricing')) ?>">Kâr marjı ve satış fiyatları</a></p>
 <p>Kimlik bilgileri şifreli saklanır. Henüz gerçek sağlayıcı adaptörü kurulu değilse bağlantı kurulamaz ve satış yapılamaz.</p>
 <p>Kurulu adaptörler: <?= e(implode(', ',$adapterKeys) ?: 'Henüz yok') ?></p>
 <?php foreach(array_merge([['id'=>0,'name'=>'','adapter'=>'','status'=>'disabled','last_test_at'=>null,'last_test_status'=>null]],$suppliers) as $supplier): ?>

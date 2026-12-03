@@ -115,3 +115,6 @@ jobs:
 
       - name: Supplier quote validation
         run: php tests/supplier-sync.php
+
+      - name: Supplier pricing calculations
+        run: php tests/supplier-pricing.php
