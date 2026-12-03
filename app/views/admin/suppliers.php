@@ -1,4 +1,5 @@
 <h1>Tedarikçi API entegrasyonları</h1>
+<p><a href="<?= e(url('admin?section=supplier_routing')) ?>">Alternatif tedarikçiler</a></p>
 <p><a href="<?= e(url('admin?section=supplier_fulfillment')) ?>">Tedarikçi sipariş kuyruğu</a></p>
 <p><a href="<?= e(url('admin?section=supplier_pricing')) ?>">Kâr marjı ve satış fiyatları</a></p>
 <p>Kimlik bilgileri şifreli saklanır. Henüz gerçek sağlayıcı adaptörü kurulu değilse bağlantı kurulamaz ve satış yapılamaz.</p>
