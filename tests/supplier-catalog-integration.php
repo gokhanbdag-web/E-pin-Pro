@@ -13,12 +13,17 @@ try{
  $GLOBALS['app_config']=['db_name'=>$name,'install_content'=>'clean','business_mode'=>'single_vendor'];
  app_migrate($pdo);
  $key=str_repeat('a',64);$registry=new SupplierRegistry();
- $registry->register('fixture',new class implements SupplierCatalogAdapter{
+ $registry->register('fixture',new class implements SupplierCatalogAdapter,SupplierBalanceAdapter{
   public function testConnection(array $credentials):bool{return true;}
+  public function balanceTry(array $credentials):string{return '100.00';}
   public function catalog(array $credentials):iterable{yield ['id'=>'A','name'=>'Example','category'=>'Games','description'=>'<b>Text</b>','image'=>'javascript:bad'];yield ['id'=>'a','name'=>'Other'];}
  });
  supplier_save($pdo,0,'Fixture','fixture',['api_key'=>'test'],$key,$registry);$id=(int)$pdo->lastInsertId();
  check(supplier_test($pdo,$id,$key,$registry),'Connection test failed');
+ check(supplier_test($pdo,$id,$key,$registry),'Repeated test failed');
+ supplier_enable($pdo,$id,$registry);
+ check($pdo->query('SELECT status FROM suppliers')->fetchColumn()==='enabled','Enable failed');
+ check(supplier_balance($pdo,$id,$key,$registry)==='100.00','Balance failed');
  $pdo->exec("INSERT INTO categories(name,slug) VALUES('Games','games')");$cat=(int)$pdo->lastInsertId();
  check(supplier_import($pdo,$id,$cat,['A','a'],$key,$registry)===[2,0],'Initial import failed');
  check(supplier_import($pdo,$id,$cat,['A'],$key,$registry)===[0,1],'Duplicate import failed');
@@ -26,5 +31,12 @@ try{
  $failed=false;try{supplier_import($pdo,$id,$cat,['missing'],$key,$registry);}catch(RuntimeException $e){$failed=true;}
  check($failed,'Unknown product accepted');
  check((int)$pdo->query("SELECT COUNT(*) FROM supplier_import_runs WHERE status='failed'")->fetchColumn()===1,'Failure not recorded');
+ $product=(int)$pdo->query('SELECT product_id FROM supplier_products ORDER BY id LIMIT 1')->fetchColumn();
+ supplier_save($pdo,0,'Second fixture','fixture',[],$key,$registry);$second=(int)$pdo->lastInsertId();
+ check(supplier_test($pdo,$second,$key,$registry),'Second test failed');
+ supplier_link_product($pdo,$second,'A',$product,$key,$registry);
+ supplier_link_product($pdo,$second,'A',$product,$key,$registry);
+ check((int)$pdo->query('SELECT COUNT(*) FROM supplier_products')->fetchColumn()===3,'Link idempotency failed');
+ check((int)$pdo->query('SELECT COUNT(*) FROM products')->fetchColumn()===2,'Link duplicated product');
  echo "Supplier catalog integration passed.\n";
 }finally{$server->exec("DROP DATABASE `$name`");}

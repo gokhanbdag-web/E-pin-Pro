@@ -21,6 +21,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'sync') {
             $count=supplier_sync($pdo,$id,(string)config('app_key'),$registry);
             flash('success',"$count ürünün fiyat ve stok bilgisi güncellendi.");
+        } elseif ($action === 'enable') {
+            supplier_enable($pdo,$id,$registry);
+            flash('success','Tedarikçi etkinleştirildi.');
+        } elseif ($action === 'balance') {
+            $balance=supplier_balance($pdo,$id,(string)config('app_key'),$registry);
+            flash('success','Tedarikçi bakiyesi: '.$balance.' TL');
         } elseif ($action === 'disable') {
             $pdo->prepare("UPDATE suppliers SET status='disabled' WHERE id=?")->execute([$id]);
             flash('success','Tedarikçi devre dışı.');

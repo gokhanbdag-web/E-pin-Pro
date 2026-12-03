@@ -7,6 +7,11 @@ $rows=[];$loaded=false;
 if($_SERVER['REQUEST_METHOD']==='POST'){
     csrf_check();
     try{
+        if(($_POST['action']??'')==='link'){
+            supplier_link_product($pdo,$id,(string)($_POST['external']??''),(int)($_POST['product_id']??0),(string)config('app_key'),$registry);
+            flash('success','Ürün eşleştirildi.');
+            redirect(url('admin?section=supplier_catalog&id='.$id));
+        }
         if(($_POST['action']??'')==='import'){
             $selected=$_POST['selected']??[];
             if(!is_array($selected))throw new RuntimeException('Geçersiz seçim.');

@@ -91,5 +91,34 @@ function supplier_test(PDO $pdo, int $id, string $appKey, SupplierRegistry $regi
     }
     $q = $pdo->prepare("UPDATE suppliers SET last_test_at=NOW(),last_test_status=?,status=IF(?=1,status,'disabled') WHERE id=? AND adapter=? AND credentials=?");
     $q->execute([$ok?'success':'failed',(int)$ok,$id,$row['adapter'],$row['credentials']]);
-    return $ok && $q->rowCount() > 0;
+    $q=$pdo->prepare("SELECT COUNT(*) FROM suppliers WHERE id=? AND adapter=? AND credentials=? AND last_test_status='success'");
+    $q->execute([$id,$row['adapter'],$row['credentials']]);
+    return $ok && (int)$q->fetchColumn()===1;
+}
+
+interface SupplierBalanceAdapter extends SupplierAdapter
+{
+    public function balanceTry(array $credentials): string;
+}
+
+function supplier_enable(PDO $pdo,int $id,SupplierRegistry $registry): void
+{
+    $q=$pdo->prepare("SELECT adapter,credentials FROM suppliers WHERE id=? AND last_test_status='success' AND last_test_at>=NOW()-INTERVAL 24 HOUR");
+    $q->execute([$id]);$row=$q->fetch(PDO::FETCH_ASSOC);
+    if(!$row)throw new RuntimeException('Güncel bağlantı testi gerekli.');
+    $registry->get($row['adapter']);
+    $q=$pdo->prepare("UPDATE suppliers SET status='enabled' WHERE id=? AND adapter=? AND credentials=? AND last_test_status='success' AND last_test_at>=NOW()-INTERVAL 24 HOUR");
+    $q->execute([$id,$row['adapter'],$row['credentials']]);
+}
+
+function supplier_balance(PDO $pdo,int $id,string $key,SupplierRegistry $registry): string
+{
+    $q=$pdo->prepare("SELECT adapter,credentials FROM suppliers WHERE id=? AND last_test_status='success'");
+    $q->execute([$id]);$row=$q->fetch(PDO::FETCH_ASSOC);
+    if(!$row)throw new RuntimeException('Bağlantı testi gerekli.');
+    $adapter=$registry->get($row['adapter']);
+    if(!$adapter instanceof SupplierBalanceAdapter)throw new RuntimeException('Bakiye desteği yok.');
+    $balance=$adapter->balanceTry(supplier_decrypt($row['credentials'],$key));
+    if(!preg_match('/^[0-9]{1,12}(?:\\.[0-9]{1,4})?$/D',$balance))throw new RuntimeException('Geçersiz bakiye.');
+    return $balance;
 }
