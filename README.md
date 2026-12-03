@@ -85,3 +85,5 @@ The installer defaults to Clean (no bundled categories, products or stock). Demo
 ### Supplier integration foundation
 
 Admin > Tedarikçiler manages disabled supplier records and encrypted credentials. The adapter registry is intentionally empty until a documented real provider is integrated. No external requests, product purchases or fulfillment are enabled by default. Keep the application key with database backups; it is required to decrypt credentials.
+
+Supplier catalog import requires a registered SupplierCatalogAdapter and a successful connection test. Admin selects a target category and up to 200 products per import. Imports are transactional, draft-only, zero-priced and deduplicated by supplier/external ID. The adapter registry still requires real provider implementations; no live API is claimed.
