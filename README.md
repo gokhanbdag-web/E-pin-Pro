@@ -77,3 +77,7 @@ GitHub Actions checks PHP syntax, root/subdirectory routing, migration contracts
 - The upload limit is 32 MB. Only the export's SET, DROP TABLE, CREATE TABLE, and INSERT INTO statements are accepted, and inserts are limited to tables created by that same backup.
 - If an import fails, the restore routine attempts to remove tables created during that attempt. MySQL DDL is not transactional, so this cleanup is best-effort; verify the target database before using it for production.
 - To migrate a live store, remain signed in to the current admin panel, create a new empty database in the hosting control panel, and enter its connection details in the restore form. After the import completes, update the application's config.php database settings to the new database using the hosting file manager, then sign in again. Uploaded media and config.php remain separate and must be copied/backed up independently.
+
+### Installation content
+
+The installer defaults to Clean (no bundled categories, products or stock). Demo catalog explicitly opts into bundled example categories and priced products, without real inventory codes. The choice is stored in config.php and retained during migrations. Existing installations without this setting keep their legacy migration behavior; no existing catalog is deleted. Demo prices are illustrative, not supplier quotes.
