@@ -91,3 +91,5 @@ Supplier catalog import requires a registered SupplierCatalogAdapter and a succe
 Supplier quote synchronization stores provider cost, currency, stock and UTC freshness separately from retail prices and local inventory. Admin can trigger sync; missing or failed quotes are unavailable, and quotes expire after 15 minutes. A registered SupplierQuoteAdapter is required. Automated scheduling and checkout integration are not enabled yet.
 
 Supplier pricing rules use product > category > supplier > global precedence, cost markup plus fixed profit, minimum profit and upward rounding. Non-TRY quotes require a manually entered FX rate less than 24 hours old. Admin previews and explicitly applies prices to draft products only. No scheduled repricing or live provider fulfillment is enabled.
+
+Supplier fulfillment foundation queues paid simple items with exactly one mapping, using a unique order-item and request key. Admin can inspect and enqueue missing jobs. The purchase adapter contract requires provider idempotency, maximum cost enforcement and lookup. No purchase worker, checkout integration or supplier code delivery is enabled yet.
