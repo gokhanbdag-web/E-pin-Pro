@@ -10,4 +10,6 @@
 <?php foreach($rows as $row): ?><tr><td><input type="checkbox" name="selected[]" value="<?= e($row['id']) ?>" aria-label="<?= e($row['name']) ?>"></td><td><?= e($row['name']) ?></td><td><?= e($row['category']) ?></td><td><?= e($row['id']) ?></td></tr><?php endforeach; ?>
 </tbody></table></div><button name="action" value="import">Seçili ürünleri aktar</button></form>
 <?php endif; ?>
+<h2>Mevcut taslak ürünle eşleştir</h2>
+<form method="post" class="admin-form"><input type="hidden" name="_token" value="<?= e(csrf_token()) ?>"><label>Tedarikçi ürün kimliği<input name="external" maxlength="190" required></label><label>Mağaza ürün kimliği<input name="product_id" type="number" min="1" required></label><button name="action" value="link">Eşleştir</button></form>
 <h2>Son aktarım işlemleri</h2><table><thead><tr><th>Tarih</th><th>Durum</th><th>Eklenen</th><th>Atlanan</th></tr></thead><tbody><?php foreach($runs as $run): ?><tr><td><?= e($run['created_at']) ?></td><td><?= e($run['status']) ?></td><td><?= (int)$run['imported_count'] ?></td><td><?= (int)$run['skipped_count'] ?></td></tr><?php endforeach; ?></tbody></table>
