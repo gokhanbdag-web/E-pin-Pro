@@ -36,7 +36,7 @@ function supplier_enqueue_paid(PDO $pdo,int $orderId): int
         $q=$pdo->prepare("SELECT payment_status,status FROM orders WHERE id=? FOR UPDATE");$q->execute([$orderId]);$order=$q->fetch(PDO::FETCH_ASSOC);
         if(!$order||$order['payment_status']!=='paid'||!in_array($order['status'],['processing','partially_delivered','manual_review'],true))throw new RuntimeException('Sipariş uygun değil.');
         $q=$pdo->prepare("SELECT id FROM refund_requests WHERE order_id=? AND status IN ('requested','approved','processed') LIMIT 1 FOR UPDATE");$q->execute([$orderId]);if($q->fetchColumn())throw new RuntimeException('İade işlemi mevcut.');
-        $q=$pdo->prepare("SELECT oi.id,MIN(m.id) AS mapping FROM order_items oi JOIN supplier_products m ON m.product_id=oi.product_id WHERE oi.order_id=? AND oi.variant_id IS NULL AND oi.quantity BETWEEN 1 AND 100 GROUP BY oi.id HAVING COUNT(*)=1");$q->execute([$orderId]);
+        $q=$pdo->prepare("SELECT oi.id,MIN(m.id) AS mapping FROM order_items oi JOIN supplier_products m ON m.product_id=oi.product_id LEFT JOIN supplier_variant_links vl ON vl.supplier_product_id=m.id WHERE vl.supplier_product_id IS NULL AND oi.order_id=? AND oi.variant_id IS NULL AND oi.quantity BETWEEN 1 AND 100 GROUP BY oi.id HAVING COUNT(*)=1");$q->execute([$orderId]);
         $insert=$pdo->prepare("INSERT INTO supplier_fulfillment_jobs(order_item_id,supplier_product_id,request_key) VALUES(?,?,?) ON DUPLICATE KEY UPDATE id=id");
         $count=0;foreach($q->fetchAll(PDO::FETCH_ASSOC) as $row){$insert->execute([$row['id'],$row['mapping'],bin2hex(random_bytes(32))]);$count+=$insert->rowCount()===1?1:0;}
         $pdo->commit();return $count;

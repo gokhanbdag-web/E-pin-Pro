@@ -39,6 +39,15 @@ try{
  supplier_link_product($pdo,$second,'A',$product,$key,$registry);
  check((int)$pdo->query('SELECT COUNT(*) FROM supplier_products')->fetchColumn()===3,'Link idempotency failed');
  check((int)$pdo->query('SELECT COUNT(*) FROM products')->fetchColumn()===2,'Link duplicated product');
+ $pdo->prepare("INSERT INTO product_variants(product_id,name,status) VALUES(?,'Variant','draft')")->execute([$product]);$variant=(int)$pdo->lastInsertId();
+ supplier_link_product($pdo,$second,'a',$product,$key,$registry,$variant);
+ check((int)$pdo->query('SELECT variant_id FROM supplier_variant_links')->fetchColumn()===$variant,'Variant mapping failed');
+ $third=0;supplier_save($pdo,0,'Third fixture','fixture',[],$key,$registry);$third=(int)$pdo->lastInsertId();
+ check(supplier_test($pdo,$third,$key,$registry),'Third test failed');
+ supplier_category_save($pdo,$third,'Games',$cat);
+ check(supplier_import($pdo,$third,0,['A'],$key,$registry)===[1,0],'Category rule import failed');
+ $page=supplier_catalog_page(array_fill(0,51,['id'=>'A','name'=>'Example','category'=>'Games']),'exam','Games',2);
+ check($page['total']===51&&count($page['rows'])===1&&$page['page']===2,'Catalog pagination failed');
  $restoreName=$name.'_restore';
  $server->exec("CREATE DATABASE `$restoreName`");
  $file=tempnam(sys_get_temp_dir(),'epin_supplier_');
@@ -48,7 +57,7 @@ try{
   fclose($stream);
   $restored=new PDO($dsn.";dbname=$restoreName",$user,$pass,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
   restore_database_backup($restored,$file);
-  foreach(['suppliers','supplier_products','supplier_import_runs','supplier_quotes','supplier_sync_runs','supplier_price_history','supplier_margin_rules','supplier_fx_rates','supplier_retail_history','supplier_fulfillment_jobs','supplier_routing_rules'] as $table){
+  foreach(['suppliers','supplier_products','supplier_import_runs','supplier_quotes','supplier_sync_runs','supplier_price_history','supplier_margin_rules','supplier_fx_rates','supplier_retail_history','supplier_fulfillment_jobs','supplier_routing_rules','supplier_category_rules','supplier_variant_links'] as $table){
    check((int)$pdo->query("SELECT COUNT(*) FROM ".$table)->fetchColumn()===(int)$restored->query("SELECT COUNT(*) FROM ".$table)->fetchColumn(),'Backup count mismatch: '.$table);
   }
   $encrypted=$restored->query('SELECT credentials FROM suppliers WHERE id='.(int)$id)->fetchColumn();
