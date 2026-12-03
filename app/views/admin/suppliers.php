@@ -13,6 +13,6 @@
 <label>API kimlik bilgileri (JSON nesnesi; boş bırakılırsa mevcut bilgiler korunur)<textarea name="credentials" autocomplete="off" maxlength="8192" placeholder='{"api_key":"..."}'></textarea></label>
 <button name="action" value="save">Kaydet</button>
 </form>
-<?php if($supplier['id']): ?><form method="post"><input type="hidden" name="_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="id" value="<?= (int)$supplier['id'] ?>"><button name="action" value="test">Bağlantıyı test et</button><button name="action" value="disable">Devre dışı bırak</button></form><?php endif; ?>
+<?php if($supplier['id']): ?><p><a href="<?= e(url('admin?section=supplier_catalog&id='.$supplier['id'])) ?>">Ürün kataloğu ve aktarım</a></p><form method="post"><input type="hidden" name="_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="id" value="<?= (int)$supplier['id'] ?>"><button name="action" value="test">Bağlantıyı test et</button><button name="action" value="disable">Devre dışı bırak</button></form><?php endif; ?>
 </section>
 <?php endforeach; ?>
