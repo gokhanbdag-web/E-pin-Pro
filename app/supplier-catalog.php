@@ -32,6 +32,7 @@ function supplier_catalog_source(PDO $pdo,int $id,string $key,SupplierRegistry $
     $rows=[];
     foreach ($adapter->catalog(supplier_decrypt($source['credentials'],$key)) as $raw) {
         $row=supplier_catalog_normalize($raw);
+        if(isset($rows['id:'.$row['id']]))throw new RuntimeException('Mükerrer katalog kimliği.');
         $rows['id:'.$row['id']]=$row;
         if (count($rows)>5000) throw new RuntimeException('Katalog sınırı aşıldı.');
     }
@@ -70,4 +71,22 @@ function supplier_import(PDO $pdo,int $id,int $category,array $selected,string $
         try{$pdo->prepare("INSERT INTO supplier_import_runs(supplier_id,status) VALUES(?,'failed')")->execute([$id]);}catch(Throwable $ignored){}
         throw new RuntimeException('Katalog aktarımı tamamlanamadı.');
     }
+}
+
+/** Explicitly associate a verified catalog item with an existing draft product. */
+function supplier_link_product(PDO $pdo,int $supplierId,string $external,int $productId,string $key,SupplierRegistry $registry): void
+{
+    [$source,$rows]=supplier_catalog_source($pdo,$supplierId,$key,$registry);
+    if(!isset($rows['id:'.$external]))throw new RuntimeException('Katalog ürünü bulunamadı.');
+    $pdo->beginTransaction();
+    try{
+        $q=$pdo->prepare("SELECT adapter,credentials FROM suppliers WHERE id=? AND last_test_status='success' FOR UPDATE");
+        $q->execute([$supplierId]);if($q->fetch(PDO::FETCH_ASSOC)!==$source)throw new RuntimeException('Tedarikçi değişti.');
+        $q=$pdo->prepare("SELECT id FROM products WHERE id=? AND status='draft' FOR UPDATE");$q->execute([$productId]);
+        if(!$q->fetchColumn())throw new RuntimeException('Taslak ürün gerekli.');
+        $q=$pdo->prepare('SELECT product_id FROM supplier_products WHERE supplier_id=? AND external_id=?');$q->execute([$supplierId,$external]);$existing=$q->fetchColumn();
+        if($existing!==false&&(int)$existing!==$productId)throw new RuntimeException('Ürün zaten eşleştirilmiş.');
+        if($existing===false)$pdo->prepare('INSERT INTO supplier_products(supplier_id,external_id,product_id,external_category) VALUES(?,?,?,?)')->execute([$supplierId,$external,$productId,$rows['id:'.$external]['category']]);
+        $pdo->commit();
+    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
