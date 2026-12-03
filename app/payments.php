@@ -150,7 +150,7 @@ function payment_mark_paid(int $orderId,string $provider,string $reference=''):v
     } catch(Throwable $e) { if($pdo->inTransaction())$pdo->rollBack();throw $e; }
     if($reviewReason!==''){error_log($reviewReason);return;}
     if($shouldFulfill){
-        try { fulfill_paid_order($orderId); seller_record_paid_order($orderId); }
+        try { require_once __DIR__.'/supplier-fulfillment.php'; supplier_enqueue_paid(db(),$orderId); fulfill_paid_order($orderId); seller_record_paid_order($orderId); }
         catch(Throwable $deliveryError) { db()->prepare("UPDATE orders SET status='manual_review' WHERE id=? AND payment_status='paid' AND status NOT IN ('refunded','cancelled','expired')")->execute([$orderId]); error_log('Paid order '.$orderId.' requires manual fulfilment: '.$deliveryError->getMessage()); }
     }
 }
