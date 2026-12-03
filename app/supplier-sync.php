@@ -32,7 +32,6 @@ function supplier_quote_available(array $quote,int $now,int $maxAge=900): bool
 function supplier_sync(PDO $pdo,int $id,string $key,SupplierRegistry $registry): int
 {
     // Serialize syncs per supplier; no external calls inside a database transaction.
-    $lock=$pdo->prepare("SELECT GET_LOCK(CONCAT('epin-sync-',SHA2(CONCAT(DATABASE(),':',?),256)),0)");
     // MySQL named locks are limited to 64 characters.
     $lock=$pdo->prepare("SELECT GET_LOCK(SHA2(CONCAT(DATABASE(),':supplier-sync:',?),256),0)");
     $lock->execute([$id]);
