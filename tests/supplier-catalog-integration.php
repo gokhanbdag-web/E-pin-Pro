@@ -17,7 +17,7 @@ try{
  $registry->register('fixture',new class implements SupplierCatalogAdapter,SupplierBalanceAdapter{
   public function testConnection(array $credentials):bool{return true;}
   public function balanceTry(array $credentials):string{return '100.00';}
-  public function catalog(array $credentials):iterable{yield ['id'=>'A','name'=>'Example','category'=>'Games','description'=>'<b>Text</b>','image'=>'javascript:bad'];yield ['id'=>'a','name'=>'Other'];}
+  public function catalog(array $credentials):iterable{yield ['id'=>'A','name'=>'Example','category'=>'Games','description'=>'<b>Text</b>','image'=>'javascript:bad'];yield ['id'=>'a','name'=>'Other','image'=>'https://example.com/unverified.png'];}
  });
  supplier_save($pdo,0,'Fixture','fixture',['api_key'=>'test'],$key,$registry);$id=(int)$pdo->lastInsertId();
  check(supplier_test($pdo,$id,$key,$registry),'Connection test failed');
@@ -48,6 +48,9 @@ try{
  check(supplier_import($pdo,$third,0,['A'],$key,$registry)===[1,0],'Category rule import failed');
  $page=supplier_catalog_page(array_fill(0,51,['id'=>'A','name'=>'Example','category'=>'Games']),'exam','Games',2);
  check($page['total']===51&&count($page['rows'])===1&&$page['page']===2,'Catalog pagination failed');
+ check(supplier_bulk_selection(['A'],"a\nA")===['A','a'],'Bulk selection failed');
+ $invalid=false;try{supplier_bulk_selection([],implode("\n",range(1,201)));}catch(InvalidArgumentException $e){$invalid=true;}
+ check($invalid,'Bulk limit not enforced');
  $restoreName=$name.'_restore';
  $server->exec("CREATE DATABASE `$restoreName`");
  $file=tempnam(sys_get_temp_dir(),'epin_supplier_');
