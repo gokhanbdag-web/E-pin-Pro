@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__).'/migrator.php';
 require dirname(__DIR__).'/app/supplier-catalog.php';
+require dirname(__DIR__).'/app/backup.php';
 $host=getenv('EPIN_TEST_DB_HOST')?:'127.0.0.1';$port=getenv('EPIN_TEST_DB_PORT')?:'3306';$user=getenv('EPIN_TEST_DB_USER')?:'root';$pass=getenv('EPIN_TEST_DB_PASS')?:'';
 $dsn="mysql:host=$host;port=$port;charset=utf8mb4";
 $server=new PDO($dsn,$user,$pass,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
@@ -38,5 +39,21 @@ try{
  supplier_link_product($pdo,$second,'A',$product,$key,$registry);
  check((int)$pdo->query('SELECT COUNT(*) FROM supplier_products')->fetchColumn()===3,'Link idempotency failed');
  check((int)$pdo->query('SELECT COUNT(*) FROM products')->fetchColumn()===2,'Link duplicated product');
+ $restoreName=$name.'_restore';
+ $server->exec("CREATE DATABASE `$restoreName`");
+ $file=tempnam(sys_get_temp_dir(),'epin_supplier_');
+ try{
+  $stream=fopen($file,'wb');
+  foreach(database_backup_chunks($pdo) as $chunk)fwrite($stream,$chunk);
+  fclose($stream);
+  $restored=new PDO($dsn.";dbname=$restoreName",$user,$pass,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+  restore_database_backup($restored,$file);
+  foreach(['suppliers','supplier_products','supplier_import_runs','supplier_quotes','supplier_sync_runs','supplier_price_history','supplier_margin_rules','supplier_fx_rates','supplier_retail_history','supplier_fulfillment_jobs','supplier_routing_rules'] as $table){
+   check((int)$pdo->query("SELECT COUNT(*) FROM ".$table)->fetchColumn()===(int)$restored->query("SELECT COUNT(*) FROM ".$table)->fetchColumn(),'Backup count mismatch: '.$table);
+  }
+  $encrypted=$restored->query('SELECT credentials FROM suppliers WHERE id='.(int)$id)->fetchColumn();
+  check(supplier_decrypt($encrypted,$key)===['api_key'=>'test'],'Restored credentials invalid');
+  check($restored->query('SELECT HEX(external_id) FROM supplier_products ORDER BY id LIMIT 1')->fetchColumn()==='41','Binary external ID lost');
+ }finally{unlink($file);$server->exec("DROP DATABASE `$restoreName`");}
  echo "Supplier catalog integration passed.\n";
 }finally{$server->exec("DROP DATABASE `$name`");}
