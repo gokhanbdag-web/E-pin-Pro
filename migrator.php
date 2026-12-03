@@ -32,6 +32,10 @@ function app_migrate(PDO $pdo): void
             $check = $pdo->prepare('SELECT 1 FROM schema_migrations WHERE version=?');
             $check->execute([$version]);
             if ($check->fetchColumn()) continue;
+            if ($version === '013_paykwik_pricing.sql' && ($GLOBALS['app_config']['install_content'] ?? '') === 'demo') {
+                // Supply the base categories required by later catalog migrations.
+                $pdo->exec("INSERT IGNORE INTO categories(name,slug,status) VALUES ('PC Oyunları','pc-oyunlari','active'),('Mobil Oyunlar','mobil-oyunlar','active'),('PlayStation','playstation','active'),('Xbox','xbox','active'),('Hediye Kartları','hediye-kartlari','active'),('Yazılım ve Lisanslar','yazilim-uyelik','active')");
+            }
             $buffer = '';
             foreach (preg_split('/\R/', $sql) ?: [] as $line) {
                 $line = trim($line);
