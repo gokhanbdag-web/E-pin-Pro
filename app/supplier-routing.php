@@ -23,7 +23,7 @@ function supplier_route_rank(array $rows,int $quantity,int $now): array
 
 function supplier_route_candidates(PDO $pdo,int $productId,int $quantity): array
 {
-    $q=$pdo->prepare("SELECT m.id,m.supplier_id,s.name AS supplier_name,s.last_test_status,r.priority,r.enabled,q.cost,q.currency,q.status,q.checked_at,q.available_quantity,CASE WHEN q.currency='TRY' THEN '1' ELSE f.try_rate END AS try_rate FROM supplier_products m JOIN suppliers s ON s.id=m.supplier_id JOIN supplier_routing_rules r ON r.supplier_product_id=m.id JOIN supplier_quotes q ON q.supplier_product_id=m.id LEFT JOIN supplier_fx_rates f ON f.currency=q.currency AND f.updated_at BETWEEN UTC_TIMESTAMP()-INTERVAL 24 HOUR AND UTC_TIMESTAMP() WHERE m.product_id=?");
+    $q=$pdo->prepare("SELECT m.id,m.supplier_id,s.name AS supplier_name,s.last_test_status,r.priority,r.enabled,q.cost,q.currency,q.status,q.checked_at,q.available_quantity,CASE WHEN q.currency='TRY' THEN '1' ELSE f.try_rate END AS try_rate FROM supplier_products m JOIN suppliers s ON s.id=m.supplier_id JOIN supplier_routing_rules r ON r.supplier_product_id=m.id JOIN supplier_quotes q ON q.supplier_product_id=m.id LEFT JOIN supplier_fx_rates f ON f.currency=q.currency AND f.updated_at BETWEEN UTC_TIMESTAMP()-INTERVAL 24 HOUR AND UTC_TIMESTAMP() WHERE m.product_id=? AND s.status='enabled'");
     $q->execute([$productId]);
     return supplier_route_rank($q->fetchAll(PDO::FETCH_ASSOC),$quantity,time());
 }
