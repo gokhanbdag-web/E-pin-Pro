@@ -104,3 +104,11 @@ jobs:
 
       - name: Supplier core security tests
         run: php tests/supplier-core.php
+
+      - name: Supplier catalog MySQL integration
+        env:
+          EPIN_TEST_DB_HOST: 127.0.0.1
+          EPIN_TEST_DB_PORT: 3306
+          EPIN_TEST_DB_USER: root
+          EPIN_TEST_DB_PASS: root
+        run: php tests/supplier-catalog-integration.php
